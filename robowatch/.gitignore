@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Runtime data — never commit secrets, DBs or backups
+.env
+*.db
+*.db-wal
+*.db-shm
+.credentials.enc
+.secret.key
+backups/
+/data/

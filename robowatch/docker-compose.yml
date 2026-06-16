@@ -1,0 +1,78 @@
+# ROBOWATCH Phase 2 — on-prem robot fleet monitor.
+# `docker compose up` -> collector + InfluxDB + web app (Grafana optional).
+# Dashboard: http://localhost:8080
+
+services:
+  influxdb:
+    image: influxdb:2.7
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: ${DOCKER_INFLUXDB_INIT_MODE:-setup}
+      DOCKER_INFLUXDB_INIT_USERNAME: ${DOCKER_INFLUXDB_INIT_USERNAME:-admin}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${DOCKER_INFLUXDB_INIT_PASSWORD:-changeme-admin-pw}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG:-robowatch}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET:-fleet}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN:-robowatch-dev-token-change-me}
+    volumes:
+      - influx-data:/var/lib/influxdb2
+
+  collector:
+    build:
+      context: .
+      dockerfile: collector/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - influxdb
+    environment:
+      INFLUXDB_URL: http://influxdb:8086
+      INFLUXDB_ORG: ${INFLUXDB_ORG:-robowatch}
+      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-fleet}
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-robowatch-dev-token-change-me}
+      ROBOWATCH_DB: /data/robowatch.db
+      ROBOWATCH_BACKUP_ROOT: /data/backups
+      ROBOWATCH_SECRET_KEY: ${ROBOWATCH_SECRET_KEY:-}
+      ROBOWATCH_BACKUP_KEEP_LAST: ${ROBOWATCH_BACKUP_KEEP_LAST:-14}
+      ROBOWATCH_BACKUP_KEEP_DAYS: ${ROBOWATCH_BACKUP_KEEP_DAYS:-0}
+      ROBOWATCH_SIMULATE: ${ROBOWATCH_SIMULATE:-true}
+    volumes:
+      - robowatch-data:/data
+
+  webapp:
+    build:
+      context: .
+      dockerfile: webapp/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - collector
+    ports:
+      - "${WEBAPP_PORT:-8080}:8080"
+    environment:
+      INFLUXDB_URL: http://influxdb:8086
+      INFLUXDB_ORG: ${INFLUXDB_ORG:-robowatch}
+      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-fleet}
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-robowatch-dev-token-change-me}
+      ROBOWATCH_DB: /data/robowatch.db
+      ROBOWATCH_BACKUP_ROOT: /data/backups
+      ROBOWATCH_SECRET_KEY: ${ROBOWATCH_SECRET_KEY:-}
+      ROBOWATCH_SIMULATE: ${ROBOWATCH_SIMULATE:-true}
+    volumes:
+      - robowatch-data:/data
+
+  # Optional ad-hoc trend exploration. The custom UI is the deliverable.
+  grafana:
+    image: grafana/grafana-oss:11.2.0
+    restart: unless-stopped
+    profiles: ["grafana"]
+    ports:
+      - "3000:3000"
+    depends_on:
+      - influxdb
+    volumes:
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  influx-data:
+  robowatch-data:
+  grafana-data:

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ROBOWATCH · VinFast Body Shop · Haiphong</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232c; --line:#2a313c;
+    --txt:#e6edf3; --muted:#8b97a6; --accent:#3b82f6;
+    --auto:#22c55e; --manual:#f59e0b; --fault:#ef4444; --offline:#6b7280;
+    --chip-txt:#0b0f14;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  a{color:inherit;text-decoration:none}
+  .app{display:flex;min-height:100vh}
+
+  /* sidebar */
+  .sidebar{width:230px;background:#0b0e13;border-right:1px solid var(--line);padding:18px 16px;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .logo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#2a4d9b,#1b2a52);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;letter-spacing:.5px}
+  .brand b{font-size:16px}
+  .sub{color:var(--muted);font-size:12px;margin:2px 0 22px 0}
+  .nav button{display:flex;width:100%;gap:10px;align-items:center;background:none;border:0;color:var(--muted);padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px;text-align:left}
+  .nav button.active,.nav button:hover{background:var(--panel2);color:var(--txt)}
+  .nav .ico{width:18px;text-align:center}
+  .legend{position:absolute;bottom:18px;left:16px;right:16px;font-size:11px;color:var(--muted)}
+  .legend div{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .dot{width:10px;height:10px;border-radius:50%}
+
+  /* main */
+  .main{flex:1;padding:22px 28px;max-width:1400px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .crumbs{color:var(--muted);font-size:13px}
+  .crumbs a{cursor:pointer}
+  .crumbs a:hover{color:var(--txt)}
+  .crumbs b{color:var(--txt)}
+  h1{font-size:20px;margin:0 0 2px}
+  .refresh{color:var(--muted);font-size:12px}
+
+  /* status chips */
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--chip-txt)}
+  .chip.auto{background:var(--auto)} .chip.manual{background:var(--manual)}
+  .chip.fault{background:var(--fault);color:#fff;animation:blink 1s steps(2,start) infinite}
+  .chip.offline{background:var(--offline);color:#fff}
+  @keyframes blink{50%{opacity:.35}}
+
+  /* cards grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;transition:.12s}
+  .card:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .card h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+  .counts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .pill{font-size:11px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+  .pill b{color:var(--txt)}
+
+  /* robot card */
+  .rcard .meta{color:var(--muted);font-size:12px;margin-top:4px}
+
+  /* detail */
+  .detail-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-top:6px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .panel h2{font-size:14px;margin:0 0 14px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:13px}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-family:ui-monospace,Menlo,Consolas,monospace}
+
+  /* torque sparklines */
+  .axis{display:flex;align-items:center;gap:10px;margin:8px 0}
+  .axis .lbl{width:34px;color:var(--muted);font-size:12px}
+  .spark{flex:1;height:30px;background:var(--panel2);border-radius:6px;overflow:hidden}
+  .axis .val{width:42px;text-align:right;font-size:12px;font-family:ui-monospace,monospace}
+
+  /* ratios */
+  .ratio{margin:10px 0}
+  .ratio .top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+  .bar{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden}
+  .bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa)}
+
+  /* backup */
+  .backup-row{display:flex;justify-content:space-between;font-size:13px;margin:6px 0}
+  .btn{background:var(--accent);border:0;color:#fff;padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--txt)}
+  .btn.danger{background:#7f1d1d}
+  .hist{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  .hist .item{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:4px 0}
+  .ok{color:var(--auto)} .bad{color:var(--fault)}
+
+  /* event log */
+  .events{margin-top:16px}
+  .evt{display:grid;grid-template-columns:18px 90px 1fr 70px;gap:10px;padding:7px 6px;border-bottom:1px solid var(--line);font-size:12px;align-items:center}
+  .sev{width:10px;height:10px;border-radius:50%}
+  .sev.i{background:#3b82f6}.sev.w{background:var(--manual)}.sev.e{background:var(--fault)}
+  .evt .code{color:var(--muted);font-family:ui-monospace,monospace}
+  .evt .ts{color:var(--muted);text-align:right}
+  details>summary{cursor:pointer;color:var(--muted);font-size:13px;list-style:none}
+  details>summary::-webkit-details-marker{display:none}
+
+  /* configurator */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  tr:hover td{background:var(--panel2)}
+  .form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px;max-width:680px}
+  .form .row{display:grid;grid-template-columns:140px 1fr;gap:10px;align-items:center;margin-bottom:12px}
+  label{color:var(--muted);font-size:13px}
+  input,select{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;width:100%;font-size:13px}
+  .toggles{display:flex;flex-wrap:wrap;gap:8px}
+  .tg{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer}
+  .tg input{width:auto}
+  .actions{display:flex;gap:10px;margin-top:8px}
+  .msg{font-size:13px;margin-left:6px}
+  .empty{color:var(--muted);padding:40px;text-align:center}
+  .badge{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">VF</div><b>ROBOWATCH</b></div>
+    <div class="sub">Body Shop · Haiphong</div>
+    <nav class="nav">
+      <button id="nav-viewer" class="active" onclick="go('viewer')"><span class="ico">▣</span> Viewer</button>
+      <button id="nav-config" onclick="go('config')"><span class="ico">⚙</span> Configurator</button>
+    </nav>
+    <div class="legend">
+      <div><span class="dot" style="background:var(--auto)"></span> Auto</div>
+      <div><span class="dot" style="background:var(--manual)"></span> Manual</div>
+      <div><span class="dot" style="background:var(--fault)"></span> Fault</div>
+      <div><span class="dot" style="background:var(--offline)"></span> Offline</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="crumbs" id="crumbs"></div>
+        <h1 id="title">Areas</h1>
+      </div>
+      <div class="refresh" id="refresh">live · updating…</div>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<script>
+const API = '';
+let state = { screen:'viewer', area:null, cell:null, robot:null, tree:null };
+let timer = null;
+
+function chip(s){ return `<span class="chip ${s}">${s.toUpperCase()}</span>`; }
+function counts(c){
+  const order=['auto','manual','fault','offline'];
+  return `<div class="counts">${order.map(k=>`<span class="pill">${k} <b>${c[k]||0}</b></span>`).join('')}</div>`;
+}
+async function jget(u){ const r=await fetch(API+u); if(!r.ok) throw new Error(r.status); return r.json(); }
+async function jsend(u,m,b){ const r=await fetch(API+u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined}); return {ok:r.ok,data:await r.json().catch(()=>({}))}; }
+
+function go(screen){
+  state.screen=screen; state.area=null; state.cell=null; state.robot=null;
+  document.getElementById('nav-viewer').classList.toggle('active',screen==='viewer');
+  document.getElementById('nav-config').classList.toggle('active',screen==='config');
+  render();
+}
+
+// ─── viewer ────────────────────────────────────────────────────────────────
+async function loadTree(){ state.tree = await jget('/api/tree'); }
+
+function crumbs(){
+  const el=document.getElementById('crumbs');
+  if(state.screen!=='viewer'){ el.innerHTML=''; return; }
+  let parts=[`<a onclick="go('viewer')">Areas</a>`];
+  if(state.area) parts.push(`<a onclick="openArea('${state.area}')">${state.area}</a>`);
+  if(state.cell) parts.push(`<a onclick="openCell('${state.cell}')">${state.cell}</a>`);
+  if(state.robot) parts.push(`<b>${state.robot}</b>`);
+  el.innerHTML = parts.join(' › ');
+}
+
+function findArea(name){ return state.tree.areas.find(a=>a.name===name); }
+function findCell(name){ for(const a of state.tree.areas){ const c=a.cells.find(c=>c.name===name); if(c) return {area:a,cell:c}; } return null; }
+
+function openArea(name){ state.area=name; state.cell=null; state.robot=null; render(); }
+function openCell(name){ const f=findCell(name); if(f){state.area=f.area.name; state.cell=name; state.robot=null;} render(); }
+function openRobot(tag){ state.robot=tag; render(); }
+
+async function render(){
+  crumbs();
+  const view=document.getElementById('view');
+  if(state.screen==='config'){ document.getElementById('title').textContent='Configurator'; return renderConfig(view); }
+  if(!state.tree){ try{await loadTree();}catch(e){view.innerHTML=`<div class="empty">API unreachable.</div>`;return;} }
+  if(state.robot){ return renderRobot(view); }
+  if(state.cell){ return renderCell(view); }
+  if(state.area){ return renderArea(view); }
+  return renderAreas(view);
+}
+
+function renderAreas(view){
+  document.getElementById('title').textContent='Areas';
+  const as=state.tree.areas;
+  if(!as.length){ view.innerHTML=`<div class="empty">No areas yet. Add robots in the Configurator.</div>`; return; }
+  view.innerHTML=`<div class="grid">${as.map(a=>`
+    <div class="card" onclick="openArea('${a.name}')">
+      <h3>${a.name} ${chip(a.state)}</h3>
+      <div class="meta">${a.cells.length} cell(s)</div>
+      ${counts(a.counts)}
+    </div>`).join('')}</div>`;
+}
+
+function renderArea(view){
+  const a=findArea(state.area); document.getElementById('title').textContent=a.name;
+  view.innerHTML=`<div class="grid">${a.cells.map(c=>`
+    <div class="card" onclick="openCell('${c.name}')">
+      <h3>${c.name} ${chip(c.state)}</h3>
+      <div class="meta">${c.robots.length} robot(s)</div>
+      ${counts(c.counts)}
+    </div>`).join('')}</div>`;
+}
+
+function renderCell(view){
+  const f=findCell(state.cell); const c=f.cell;
+  document.getElementById('title').textContent=c.name;
+  view.innerHTML=`<div class="grid">${c.robots.map(r=>`
+    <div class="card rcard" onclick="openRobot('${r.tag}')">
+      <h3>${r.tag} ${chip(r.state)}</h3>
+      <div class="meta">${r.model||'—'}</div>
+      <div class="meta">${r.ip}</div>
+    </div>`).join('')}</div>`;
+}
+
+async function renderRobot(view){
+  document.getElementById('title').textContent=state.robot;
+  let r; try{ r=await jget('/api/robot/'+encodeURIComponent(state.robot)); }
+  catch(e){ view.innerHTML=`<div class="empty">Robot not found.</div>`; return; }
+
+  const torque = r.axis_torque||[];
+  const sparks = (torque.length?torque:[[],[],[],[],[],[]]).map((axis,i)=>{
+    const last = axis.length?axis[axis.length-1]:0;
+    const bars = axis.map(v=>`<rect x="${0}" width="3" y="${30-(v/100*30)}" height="${(v/100*30)}" fill="#3b82f6"></rect>`);
+    let x=0; const w=3, gap=1;
+    const svg = axis.map(v=>{const h=Math.max(1,v/100*28); const rect=`<rect x="${x}" y="${30-h}" width="${w}" height="${h}" rx="1" fill="#3b82f6" opacity="0.85"></rect>`; x+=w+gap; return rect;}).join('');
+    return `<div class="axis"><div class="lbl">A${i+1}</div><div class="spark"><svg width="100%" height="30" viewBox="0 0 ${Math.max(120,x)} 30" preserveAspectRatio="none">${svg}</svg></div><div class="val">${Math.round(last)}%</div></div>`;
+  }).join('');
+
+  const ra=r.ratios||{};
+  const ratioRow=(label,val)=>`<div class="ratio"><div class="top"><span>${label}</span><span>${val||0}%</span></div><div class="bar"><span style="width:${val||0}%"></span></div></div>`;
+
+  const showTier2 = (r.data_points||[]).some(d=>d==='axis_torque'||d==='ratios');
+
+  const b=r.backup||{};
+  const hist=(b.history||[]).map(h=>`<div class="item"><span>${(h.ts||'').replace('T',' ').slice(0,16)}</span><span>${h.size_mb} MB <span class="${h.ok?'ok':'bad'}">${h.ok?'✓':'✗'}</span></span></div>`).join('') || `<div class="item">No backups yet</div>`;
+
+  const evts=(r.events||[]);
+  const evtRows=evts.map(e=>`<div class="evt"><span class="sev ${e.sev}"></span><span class="code">${e.code}</span><span>${e.msg} <span class="badge">${e.domain}</span></span><span class="ts">${(e.ts||'').replace('T',' ').slice(5,16)}</span></div>`).join('')||`<div class="empty">No events.</div>`;
+
+  view.innerHTML = `
+    <div class="detail-grid">
+      <div class="panel">
+        <h2>Status ${chip(r.state)}</h2>
+        <div class="kv">
+          <div class="k">Model</div><div class="v">${r.model||'—'}</div>
+          <div class="k">IP</div><div class="v">${r.ip||'—'}</div>
+          <div class="k">Mode</div><div class="v">${r.mode||'—'}</div>
+          <div class="k">Ctrl state</div><div class="v">${r.ctrlstate||'—'}</div>
+          <div class="k">Firmware</div><div class="v">${r.firmware||'—'}</div>
+          <div class="k">System</div><div class="v">${r.sysname||'—'}</div>
+          <div class="k">Sys ID</div><div class="v">${r.sysid||'—'}</div>
+          <div class="k">Cycle time</div><div class="v">${r.cycle_s!=null?r.cycle_s+' s':'—'}</div>
+          <div class="k">Uptime</div><div class="v">${r.uptime||'—'}</div>
+        </div>
+        ${showTier2?`<h2 style="margin-top:18px">Axis Torque</h2>${sparks}`:''}
+      </div>
+
+      <div>
+        ${showTier2?`<div class="panel"><h2>Utilization</h2>
+          ${ratioRow('Utilization',ra.utilization)}
+          ${ratioRow('Joint usage',ra.joint_usage)}
+          ${ratioRow('Loaded motion',ra.loaded_motion)}
+          ${ratioRow('Speed &gt; 80%',ra.speed_gt80)}
+          ${ratioRow('Torque &gt; 60%',ra.torque_gt60)}
+        </div>`:''}
+        <div class="panel" style="margin-top:${showTier2?'16px':'0'}">
+          <h2>Program Backup</h2>
+          <div class="backup-row"><span class="k">Last backup</span><span>${b.last_ts?((b.last_ts||'').replace('T',' ').slice(0,16)+' · '+(b.ago||'')):'never'}</span></div>
+          <div class="backup-row"><span class="k">Schedule</span><span>${b.schedule||'—'}</span></div>
+          <div class="backup-row"><span class="k">Path</span><span style="font-family:ui-monospace,monospace;font-size:12px">${b.path||'—'}</span></div>
+          <div class="actions"><button class="btn" id="bkbtn" onclick="doBackup('${r.tag}')">Back up now</button><span class="msg" id="bkmsg"></span></div>
+          <div class="hist">${hist}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel events">
+      <details open>
+        <summary><h2 style="display:inline">Event Log (${evts.length})</h2></summary>
+        <div style="margin-top:10px">${evtRows}</div>
+      </details>
+    </div>`;
+}
+
+async function doBackup(tag){
+  const btn=document.getElementById('bkbtn'), msg=document.getElementById('bkmsg');
+  btn.disabled=true; btn.textContent='Backing up…'; msg.textContent='';
+  try{
+    const r=await jsend('/api/robot/'+encodeURIComponent(tag)+'/backup','POST');
+    msg.innerHTML = r.data.status==='ok' ? `<span class="ok">✓ complete (${(r.data.size_bytes/1e6).toFixed(2)} MB)</span>` : `<span class="bad">✗ failed</span>`;
+  }catch(e){ msg.innerHTML=`<span class="bad">✗ error</span>`; }
+  btn.disabled=false; btn.textContent='Back up now';
+  if(state.robot===tag) renderRobot(document.getElementById('view'));
+}
+
+// ─── configurator ──────────────────────────────────────────────────────────
+let editId=null;
+const ALL_DP=['status','events','cycle_time','backup','io_signals','position','axis_torque','ratios'];
+
+async function renderConfig(view){
+  document.getElementById('crumbs').innerHTML='';
+  let robots=[], areas=[], cells=[];
+  try{ [robots,areas,cells]=await Promise.all([jget('/api/robots'),jget('/api/areas'),jget('/api/cells')]); }
+  catch(e){ view.innerHTML=`<div class="empty">API unreachable.</div>`; return; }
+  window._areas=areas; window._cells=cells;
+
+  const rows=robots.map(r=>`<tr>
+    <td><b>${r.tag}</b></td><td>${r.area||''} · ${r.cell||''}</td><td>${r.ip}</td>
+    <td>${r.user_id}</td><td>${r.poll_interval_s}s</td>
+    <td>${(r.data_points||[]).length} pts</td>
+    <td>
+      <button class="btn ghost" onclick='editRobot(${JSON.stringify(r)})'>Edit</button>
+      <button class="btn danger" onclick='delRobot(${r.id})'>Delete</button>
+    </td></tr>`).join('') || `<tr><td colspan="7" class="empty">No robots configured.</td></tr>`;
+
+  view.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div class="badge" id="credbadge">credentials: secure store</div>
+      <button class="btn" onclick="newRobot()">+ Add robot</button>
+    </div>
+    <div class="panel" style="padding:0;overflow:hidden">
+      <table><thead><tr><th>Tag</th><th>Area · Cell</th><th>IP</th><th>User</th><th>Poll</th><th>Data points</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    </div>
+    <div id="formhost"></div>`;
+  jget('/api/health').then(h=>{document.getElementById('credbadge').textContent='credentials: '+h.cred_backend+(h.simulate==='true'?' · SIM mode':'');}).catch(()=>{});
+}
+
+function areaOptions(sel){ return (window._areas||[]).map(a=>`<option value="${a.id}" ${sel==a.id?'selected':''}>${a.name}</option>`).join(''); }
+function cellOptions(areaId,sel){ return (window._cells||[]).filter(c=>!areaId||c.area_id==areaId).map(c=>`<option value="${c.id}" ${sel==c.id?'selected':''}>${c.name}</option>`).join(''); }
+
+function newRobot(){ editId=null; showForm({}); }
+function editRobot(r){ editId=r.id; showForm(r); }
+
+function showForm(r){
+  const dp=r.data_points||['status','events','cycle_time','backup'];
+  const cell=(window._cells||[]).find(c=>c.id==r.cell_id);
+  const areaId=cell?cell.area_id:'';
+  const host=document.getElementById('formhost');
+  host.innerHTML=`<div class="form">
+    <h2 style="margin-top:0">${editId?'Edit robot':'Add robot'}</h2>
+    <div class="row"><label>Tag</label><input id="f-tag" value="${r.tag||''}" placeholder="280IR1"></div>
+    <div class="row"><label>Area</label><select id="f-area" onchange="document.getElementById('f-cell').innerHTML=cellOptions(this.value)">${areaOptions(areaId)}</select></div>
+    <div class="row"><label>Cell</label><select id="f-cell">${cellOptions(areaId,r.cell_id)}</select></div>
+    <div class="row"><label>Model</label><input id="f-model" value="${r.model||''}" placeholder="IRB 6700-205/2.80"></div>
+    <div class="row"><label>Scheme</label><select id="f-scheme"><option ${r.scheme==='http'?'selected':''}>http</option><option ${r.scheme==='https'?'selected':''}>https</option></select></div>
+    <div class="row"><label>IP address</label><input id="f-ip" value="${r.ip||''}" placeholder="10.131.143.116"></div>
+    <div class="row"><label>User</label><input id="f-user" value="${r.user_id||'Default User'}"></div>
+    <div class="row"><label>Password</label><input id="f-pass" type="password" placeholder="${editId?'(unchanged)':'controller password'}"></div>
+    <div class="row"><label>Poll interval (s)</label><input id="f-poll" type="number" min="2" value="${r.poll_interval_s||5}"></div>
+    <div class="row"><label>Backup schedule</label><input id="f-bsched" value="${r.backup_schedule||''}" placeholder="daily@02:00"></div>
+    <div class="row"><label>Backup path</label><input id="f-bpath" value="${r.backup_path||''}" placeholder="/data/backups/280IR1"></div>
+    <div class="row"><label>Data points</label><div class="toggles">${ALL_DP.map(d=>`<label class="tg"><input type="checkbox" value="${d}" ${dp.includes(d)?'checked':''}> ${d}</label>`).join('')}</div></div>
+    <div class="actions">
+      <button class="btn ghost" onclick="testConn()">Test connection</button>
+      <button class="btn" onclick="saveRobot()">${editId?'Save':'Add robot'}</button>
+      <button class="btn ghost" onclick="document.getElementById('formhost').innerHTML=''">Cancel</button>
+      <span class="msg" id="f-msg"></span>
+    </div>
+  </div>`;
+  host.scrollIntoView({behavior:'smooth'});
+}
+
+function formData(){
+  return {
+    tag:val('f-tag'), cell_id:parseInt(val('f-cell')), ip:val('f-ip'),
+    scheme:val('f-scheme'), user_id:val('f-user'), password:val('f-pass')||null,
+    model:val('f-model'), poll_interval_s:parseInt(val('f-poll'))||5,
+    backup_schedule:val('f-bsched')||null, backup_path:val('f-bpath')||null,
+    data_points:[...document.querySelectorAll('.toggles input:checked')].map(i=>i.value)
+  };
+}
+function val(id){ return document.getElementById(id).value.trim(); }
+
+async function testConn(){
+  const m=document.getElementById('f-msg'); m.textContent='testing…';
+  const d=formData();
+  const r=await jsend('/api/robots/test','POST',{ip:d.ip,scheme:d.scheme,user_id:d.user_id,password:d.password||''});
+  m.innerHTML = r.ok ? `<span class="ok">✓ ${r.data.sysname||'OK'} · FW ${r.data.firmware||''}</span>` : `<span class="bad">✗ ${r.data.error||'unreachable'}</span>`;
+}
+
+async function saveRobot(){
+  const m=document.getElementById('f-msg'); const d=formData();
+  if(!d.tag||!d.ip||!d.cell_id){ m.innerHTML=`<span class="bad">tag, cell and IP are required</span>`; return; }
+  const r = editId ? await jsend('/api/robots/'+editId,'PUT',d) : await jsend('/api/robots','POST',d);
+  if(r.ok){ document.getElementById('formhost').innerHTML=''; state.tree=null; renderConfig(document.getElementById('view')); }
+  else m.innerHTML=`<span class="bad">${r.data.detail||'save failed'}</span>`;
+}
+
+async function delRobot(id){
+  if(!confirm('Delete this robot?')) return;
+  await jsend('/api/robots/'+id,'DELETE'); state.tree=null; renderConfig(document.getElementById('view'));
+}
+
+// ─── live refresh loop ─────────────────────────────────────────────────────
+async function tick(){
+  document.getElementById('refresh').textContent='live · '+new Date().toLocaleTimeString();
+  if(state.screen==='viewer'){
+    try{ await loadTree(); }catch(e){}
+    if(state.robot) renderRobot(document.getElementById('view'));
+    else render();
+  }
+}
+loadTree().then(render).catch(()=>render());
+timer=setInterval(tick,5000);
+</script>
+</body>
+</html>
